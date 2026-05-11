@@ -1,0 +1,58 @@
+version: "3.8"
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  Docker Compose - HBase para Telemetría de Flota
+#  ABP NoSQL - AED UT4 | CIFP Villa de Agüimes
+#
+#  Uso:
+#    docker compose up -d          # Arrancar HBase
+#    docker compose logs -f hbase  # Ver logs en vivo
+#    docker compose down           # Detener y limpiar
+# ══════════════════════════════════════════════════════════════════════════════
+
+services:
+
+  hbase:
+    image: dajobe/hbase:latest
+    container_name: flota-hbase
+    hostname: hbase
+    ports:
+      # HBase Master UI
+      - "16010:16010"
+      # HBase Master RPC
+      - "16000:16000"
+      # RegionServer RPC
+      - "16020:16020"
+      # RegionServer UI
+      - "16030:16030"
+      # ZooKeeper (necesario para el cliente Java)
+      - "2181:2181"
+      # REST API (opcional)
+      - "8080:8080"
+      # Thrift (opcional)
+      - "9090:9090"
+    environment:
+      # Configuración de ZooKeeper integrado
+      HBASE_CONF_hbase_zookeeper_quorum: "localhost"
+      HBASE_CONF_hbase_zookeeper_property_clientPort: "2181"
+      # Directorio de datos
+      HBASE_CONF_hbase_rootdir: "file:///hbase/data"
+      # Modo standalone (ZooKeeper integrado, sin HDFS)
+      HBASE_MANAGES_ZK: "true"
+    volumes:
+      # Persistencia de datos entre reinicios del contenedor
+      - hbase_data:/hbase/data
+      - hbase_zk:/hbase/zookeeper
+    healthcheck:
+      test: ["CMD", "hbase", "status"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 45s
+    restart: unless-stopped
+
+volumes:
+  hbase_data:
+    driver: local
+  hbase_zk:
+    driver: local
